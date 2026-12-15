@@ -65,8 +65,9 @@ window.DERNEK_WEB = true;
       return drive(yol, { ...o, yeniden: true });
     }
     if (!r.ok) {
-      let m = ''; try { m = (await r.json()).error.message; } catch {}
-      if (r.status === 403) throw hata(403, 'Bu Google hesabının bu işlem için yetkisi yok (Drive klasörünü "Düzenleyen" olarak paylaşmak gerekir). ' + m);
+      let m = '', rs = ''; try { const j = (await r.json()).error; m = j.message; rs = j.errors?.[0]?.reason || ''; } catch {}
+      if (r.status === 403 && (rs === 'cannotDownloadFile' || /cannot be downloaded/i.test(m))) throw hata(403, 'Veri sahibi Drive paylaşımında indirmeyi kapatmış. Veri hesabında klasöre sağ tık → Paylaş → sağ üstteki dişli (ayarlar) → "Görüntüleyenler ve yorum yapanlar indirme, yazdırma ve kopyalama seçeneğini görebilir" kutusunu işaretleyin (veri.json için de aynısı).');
+      if (r.status === 403) throw hata(403, 'Bu Google hesabının bu işlem için yetkisi yok (yazmak için klasörün "Düzenleyen" olarak paylaşılması gerekir). ' + m);
       if (r.status === 401) throw hata(401, 'Google oturumunuzun süresi doldu. Çıkış yapıp yeniden bağlanın.');
       throw hata(502, `Google Drive hatası (${r.status}) ${m}`);
     }

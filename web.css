@@ -3,4 +3,36 @@ body.misafir :is(#yeni,#toplu,#borclandir,#tahsil,#gelir,#gider,#gelirX,#giderX,
   [data-kol],[data-logo],[data-tan],button[data-git="ayarlar"],td.yazma button){display:none!important}
 header small{white-space:nowrap}
 .giris .soluk b{color:var(--y)}
+@media (max-width:760px){
+  body{padding-bottom:34px}
+  header{padding:8px 10px;gap:8px}
+  header img{width:42px;height:42px}
+  header h1{font-size:12.5px;line-height:1.25}
+  header small{font-size:11px}
+  header button{padding:5px 8px;font-size:12px}
+  nav{flex-wrap:nowrap;overflow-x:auto;padding:0 4px;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+  nav::-webkit-scrollbar{display:none}
+  nav button{white-space:nowrap;padding:11px 12px;flex:none}
+  main{padding:12px 10px}
+  h2{font-size:17px}
+  .kartlar{grid-template-columns:1fr 1fr;gap:8px}
+  .iki{grid-template-columns:1fr}
+  .sayi{font-size:18px}
+  .kart{padding:11px}
+  input,select,textarea{font-size:16px}
+  .arac input{flex:1 1 100%}
+  .kaydir{max-height:none}
+  #liste .kaydir{overflow-x:hidden}
+  .kaydir table{width:100%}
+  th,td{padding:8px 5px;font-size:13px;white-space:nowrap}
+  th{font-size:12px}
+  .perde{padding:0}
+  .kutu{border-radius:0;min-height:100vh;padding:12px}
+  footer{font-size:11px;padding:5px}
+  #bildirim{left:10px;right:10px;max-width:none;bottom:42px}
+  /* üye listesi: dört sütun, ad ve baba adı alt satıra inebilir */
+  #liste td,#liste th{white-space:normal;overflow-wrap:anywhere}
+  #liste td:first-child,#liste th:first-child{width:11%;white-space:nowrap}
+  #liste td.sag,#liste th:last-child{white-space:nowrap;width:24%}
+}
 @media (display-mode:standalone){footer{padding-bottom:calc(7px + env(safe-area-inset-bottom))}}

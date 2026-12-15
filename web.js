@@ -41,3 +41,20 @@ addEventListener('beforeinstallprompt', e => { e.preventDefault(); yukleOlay = e
 const _ge = window.girisEkrani; window.girisEkrani = function () { _ge(); yukleKutusu(); };
 girisEkrani();
 if ('serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+
+// Dar ekranda geniş tablolar (kasa, toplantı vb.) alt satıra kayıp bozulmasın: sütunlar korunur, tablo ekrana sığacak kadar küçülür
+(function () {
+  let t = 0;
+  function sigdir() {
+    document.querySelectorAll('.kaydir').forEach(k => {
+      const tb = k.querySelector('table'); if (!tb || k.closest('#liste')) return;
+      tb.style.zoom = 1;
+      if (innerWidth > 760) return;
+      const g = tb.scrollWidth, c = k.clientWidth;
+      if (g > c + 1) tb.style.zoom = Math.max(0.5, c / g).toFixed(3);
+    });
+  }
+  const tetik = () => { clearTimeout(t); t = setTimeout(sigdir, 60); };
+  new MutationObserver(tetik).observe(document.body, { childList: true, subtree: true });
+  addEventListener('resize', tetik); addEventListener('orientationchange', tetik);
+})();
