@@ -96,14 +96,24 @@ window.DERNEK_WEB = true;
   async function klasorBul() {
     S.klasor = '';
     if (C.KLASOR_ID && !/^[\w-]+$/.test(C.KLASOR_ID)) throw hata(500, 'config.js içindeki KLASOR_ID geçersiz.');
-    const f = await ara(`name='veri.json' and trashed=false` + (C.KLASOR_ID ? ` and '${C.KLASOR_ID}' in parents` : ''));
-    for (const x of f) {
-      if (C.KLASOR_ID) { S.klasor = C.KLASOR_ID; return; }
-      const p = x.parents?.[0]; if (!p) continue;
-      const k = await drive('/drive/v3/files/' + p + '?fields=id,name');
-      if (k.name === C.KLASOR_ADI) { S.klasor = p; return; }
+    if (C.KLASOR_ID) {
+      const f = await ara(`name='veri.json' and trashed=false and '${C.KLASOR_ID}' in parents`);
+      if (f.length) { S.klasor = C.KLASOR_ID; return; }
     }
-    throw hata(404, `Bu Google hesabında "${C.KLASOR_ADI}" klasöründe veri.json bulunamadı. Bilgisayardaki programın verisi bu klasördeyse ve klasör bu hesapla paylaşıldıysa tekrar deneyin.`);
+    // 1) Adı KLASOR_ADI olan klasörler (kendi Drive'ı + kendisiyle paylaşılanlar)
+    const ad = String(C.KLASOR_ADI).replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+    const kl = await ara(`name='${ad}' and mimeType='application/vnd.google-apps.folder' and trashed=false`);
+    for (const k of kl) {
+      const f = await ara(`name='veri.json' and '${k.id}' in parents and trashed=false`);
+      if (f.length) { S.klasor = k.id; return; }
+    }
+    // 2) Yedek yöntem: veri.json dosyasından klasörüne git
+    const dos = await ara(`name='veri.json' and trashed=false`);
+    for (const x of dos) {
+      const p = x.parents?.[0]; if (!p) continue;
+      try { const k = await drive('/drive/v3/files/' + p + '?fields=id,name'); if (k.name === C.KLASOR_ADI) { S.klasor = p; return; } } catch {}
+    }
+    throw hata(404, `Bu Google hesabında "${C.KLASOR_ADI}" klasörü içinde veri.json bulunamadı (bulunan klasör: ${kl.length}, veri.json: ${dos.length}). ` + (dos.length && !kl.length ? 'veri.json görünüyor ama klasörü görünmüyor: dosyayı değil KLASÖRÜ paylaşın.' : 'Klasörü bu hesapla paylaştığınızdan ve adının tam olarak aynı olduğundan emin olun.'));
   }
   async function baglan() {
     S.klasor = ''; S.alt = {};
