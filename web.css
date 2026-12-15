@@ -1,0 +1,42 @@
+/* Web sürümüne özel: telefon/tablet görünümü ve misafir (salt okunur) kısıtları */
+body.misafir :is(#yeni,#toplu,#borclandir,#tahsil,#gelir,#gider,#gelirX,#giderX,#dz,#th,#dr,#us,#wa,
+  [data-kol],[data-logo],[data-tan],button[data-git="ayarlar"],td.yazma button){display:none!important}
+header small{white-space:nowrap}
+.giris .soluk b{color:var(--y)}
+@media (max-width:760px){
+  body{padding-bottom:34px}
+  header{padding:8px 10px;gap:8px}
+  header img{width:42px;height:42px}
+  header h1{font-size:12.5px;line-height:1.25}
+  header small{font-size:11px}
+  header button{padding:5px 8px;font-size:12px}
+  nav{flex-wrap:nowrap;overflow-x:auto;padding:0 4px;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+  nav::-webkit-scrollbar{display:none}
+  nav button{white-space:nowrap;padding:11px 12px;flex:none}
+  main{padding:12px 10px}
+  h2{font-size:17px}
+  .kartlar{grid-template-columns:1fr 1fr;gap:8px}
+  .iki{grid-template-columns:1fr}
+  .sayi{font-size:18px}
+  .kart{padding:11px}
+  th,td{padding:8px 4px;font-size:12.5px;overflow-wrap:anywhere}
+  th{font-size:11px}
+  td.sag{font-size:12.5px}
+  th .sag{font-size:11px;white-space:normal}
+  #liste table{table-layout:fixed;width:100%}
+  #liste th:nth-child(1),#liste td:nth-child(1){width:31%}
+  #liste th:nth-child(2),#liste td:nth-child(2){width:21%}
+  #liste th:nth-child(3),#liste td:nth-child(3){width:29%;font-size:12px;white-space:nowrap;overflow-wrap:normal}
+  #liste th:nth-child(4),#liste td:nth-child(4){width:19%}
+  #liste th,#liste td{padding:8px 3px}
+  #liste .kaydir{overflow-x:hidden}
+  main table:not(#liste table){font-size:12.5px}
+  input,select,textarea{font-size:16px}
+  .arac input{flex:1 1 100%}
+  .kaydir{max-height:none}
+  .perde{padding:0}
+  .kutu{border-radius:0;min-height:100vh;padding:12px}
+  footer{font-size:11px;padding:5px}
+  #bildirim{left:10px;right:10px;max-width:none;bottom:42px}
+}
+@media (display-mode:standalone){footer{padding-bottom:calc(7px + env(safe-area-inset-bottom))}}

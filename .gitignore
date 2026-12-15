@@ -1,0 +1,7 @@
+# Veri ve gizli bilgi bu depoya ASLA konmaz
+veri*.json
+*.lock
+yedek/
+ekler/
+*.xlsx
+.env
