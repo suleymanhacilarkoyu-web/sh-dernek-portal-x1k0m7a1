@@ -2,13 +2,19 @@
 body.misafir :is(#yeni,#toplu,#borclandir,#tahsil,#gelir,#gider,#gelirX,#giderX,#dz,#th,#dr,#us,#wa,
   [data-kol],[data-logo],[data-tan],button[data-git="ayarlar"],td.yazma button){display:none!important}
 header small{white-space:nowrap}
+.hsag{display:flex;align-items:center;gap:8px;margin-left:auto}
+.ayr{display:block}.ayr>div{padding:9px 0;border-bottom:1px solid var(--c)}.ayr>div:last-child{border:0}
+.ayr b{display:block;font-size:12.5px;color:var(--y);margin-bottom:2px}.ayr span{display:block;font-size:16px;line-height:1.45;white-space:pre-wrap;overflow-wrap:anywhere}
+.kaydir tbody tr{cursor:pointer}
 .giris .soluk b{color:var(--y)}
 @media (max-width:760px){
   body{padding-bottom:34px}
   header{padding:8px 10px;gap:8px}
   header img{width:42px;height:42px}
   header h1{font-size:12.5px;line-height:1.25}
-  header small{font-size:11px}
+  header small{font-size:11px;text-align:center}
+  .hsag{flex-direction:column;align-items:stretch;gap:5px}
+  .hsag button{width:100%}
   header button{padding:5px 8px;font-size:12px}
   nav{flex-wrap:nowrap;overflow-x:auto;padding:0 4px;-webkit-overflow-scrolling:touch;scrollbar-width:none}
   nav::-webkit-scrollbar{display:none}

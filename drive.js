@@ -11,7 +11,10 @@ window.DERNEK_WEB = true;
   const SCOPE = 'https://www.googleapis.com/auth/drive';
   const BAYAT = 120; // exe ile aynı: 120 sn işaret vermeyen oturum ölü sayılır
   const JSONH = { 'Content-Type': 'application/json' };
-  const S = { token: '', bitis: 0, email: '', klasor: '', alt: {}, yedekGun: '', kilitId: '' };
+  const HAFIZA = 'dernekGoogleHesap';
+  const hGet = () => { try { return localStorage.getItem(HAFIZA) || ''; } catch { return ''; } };
+  const hSet = v => { try { v ? localStorage.setItem(HAFIZA, v) : localStorage.removeItem(HAFIZA); } catch {} };
+  const S = { yenile: false, token: '', bitis: 0, email: hGet(), klasor: '', alt: {}, yedekGun: '', kilitId: '' };
   let O = null, kickMsg = '', kuyruk = Promise.resolve();
 
   const hata = (kod, mesaj) => Object.assign(new Error(mesaj), { kod });
@@ -118,9 +121,21 @@ window.DERNEK_WEB = true;
   }
   async function baglan() {
     S.klasor = ''; S.alt = {};
-    await jeton('select_account');
-    try { S.email = (await drive('/drive/v3/about?fields=user')).user?.emailAddress || ''; } catch {}
+    await jeton(S.email ? '' : 'select_account'); // hesap daha önce seçildiyse sormadan bağlan
+    try { S.email = (await drive('/drive/v3/about?fields=user')).user?.emailAddress || S.email; } catch {}
     await klasorBul();
+    hSet(S.email); S.yenile = false;
+  }
+  // Hatırlanan hesapla, giriş formunda "Giriş yap" tuşuna basılınca sessizce bağlan
+  async function hazirla() {
+    if (S.token && Date.now() <= S.bitis && S.klasor) return;
+    try {
+      if (!S.token || Date.now() > S.bitis) await jeton('');
+      if (!S.klasor) { S.alt = {}; await klasorBul(); }
+    } catch (e) {
+      S.token = ''; S.klasor = ''; S.yenile = true;
+      throw hata(401, e.kod === 404 ? e.message : 'Google bağlantısı yenilenmeli. Açılan ekranda "Google ile bağlan" düğmesine basın.');
+    }
   }
   async function altKlasor(ad, olusturulsun) {
     if (S.alt[ad]) return S.alt[ad];
@@ -309,7 +324,7 @@ window.DERNEK_WEB = true;
     async kapaniyor() { return {}; },
     async giris(g) {
       const { ad = '', sifre = '' } = g.json || {};
-      if (!S.klasor) throw hata(401, 'Önce Google hesabıyla bağlanın.');
+      await hazirla();
       const d0 = await oku();
       let u = null;
       for (const x of d0.users) if (String(x.ad).toLowerCase() === String(ad).toLowerCase() && x.hash === await ozet(sifre, x.salt)) { u = x; break; }
@@ -453,9 +468,10 @@ window.DERNEK_WEB = true;
   });
 
   window.DriveOturum = {
-    bagli: () => (S.token && S.klasor ? (S.email || 'Google hesabı') : ''),
+    bagli: () => (S.yenile ? '' : (S.token && S.klasor) ? (S.email || 'Google hesabı') : (S.email || '')),
+    hatirlanan: () => S.email,
     baglan,
-    kopar() { S.token = ''; S.klasor = ''; S.email = ''; S.alt = {}; },
+    kopar() { S.token = ''; S.klasor = ''; S.email = ''; S.alt = {}; S.yenile = false; hSet(''); },
     bildirim: () => kickMsg
   };
 })();

@@ -103,7 +103,7 @@ function ciz(){
   document.body.classList.toggle('misafir',WEB&&!ben.admin);
   const logo=V.ayar.logo||'logo.png';
   $('#filigran').style.backgroundImage=`url("${logo}")`;
-  $('#ust').innerHTML=`<img src="${esc(logo)}" alt="Dernek logosu"><h1>Ilgaz Süleymanhacılar Köyü Yardımlaşma Dayanışma ve Kalkındırma Derneği</h1><small>${esc(ben.ad)}${ben.admin?' (yönetici)':WEB?' (misafir)':''}</small><button id="yenile">Yenile</button><button id="cik">Çıkış</button>`;
+  $('#ust').innerHTML=`<img src="${esc(logo)}" alt="Dernek logosu"><h1>Ilgaz Süleymanhacılar Köyü Yardımlaşma Dayanışma ve Kalkındırma Derneği</h1>${WEB?'<span class="hsag">':''}<small>${esc(ben.ad)}${ben.admin?' (yönetici)':WEB?' (misafir)':''}</small><button id="yenile">Yenile</button><button id="cik">Çıkış</button>${WEB?'</span>':''}`;
   $('#cik').onclick=async()=>{await api('cikis');ben=null;token='';kapatHepsi();girisEkrani()};
   $('#yenile').onclick=async()=>{await yukle();ciz();bildir('Veriler yenilendi')};
   $('#menu').innerHTML=MENU.filter(m=>ben.admin||(m[0]!=='yonetim'&&!(WEB&&m[0]==='ayarlar'))).map(([k,a])=>`<button data-s="${k}" class="${k===sayfa?'sec':''}">${a}</button>`).join('');
