@@ -2,6 +2,7 @@
 body.misafir :is(#yeni,#toplu,#borclandir,#tahsil,#gelir,#gider,#gelirX,#giderX,#dz,#th,#dr,#us,#wa,
   [data-kol],[data-logo],[data-tan],button[data-git="ayarlar"],td.yazma button){display:none!important}
 header small{white-space:nowrap}
+html,body{overscroll-behavior-y:none}
 .hsag{display:flex;align-items:center;gap:8px;margin-left:auto}
 .ayr{display:block}.ayr>div{padding:9px 0;border-bottom:1px solid var(--c)}.ayr>div:last-child{border:0}
 .ayr b{display:block;font-size:12.5px;color:var(--y);margin-bottom:2px}.ayr span{display:block;font-size:16px;line-height:1.45;white-space:pre-wrap;overflow-wrap:anywhere}

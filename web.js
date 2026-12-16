@@ -81,3 +81,17 @@ document.addEventListener('click', e => {
   al.forEach(([b, c]) => { const d = document.createElement('div'), h = document.createElement('b'), s = document.createElement('span'); h.textContent = b; s.append(...c.childNodes); d.append(h, s); dl.append(d); });
   dl.querySelectorAll('[data-ek]').forEach(b => b.onclick = () => api('ekAc', { dosya: b.dataset.ek }));
 }, true);
+
+// Aşağı çekince tarayıcı sayfayı yeniden yüklemesin (oturum kapanmasın): yalnızca verileri yenile
+(function () {
+  let y0 = null, d = 0, bant;
+  const var_ = () => { if (!bant) { bant = document.createElement('div'); bant.style.cssText = 'position:fixed;top:0;left:0;right:0;text-align:center;padding:8px;background:#145a46;color:#fff;font-size:14px;z-index:50;transform:translateY(-100%);transition:transform .15s'; document.body.append(bant); } return bant; };
+  addEventListener('touchstart', e => { y0 = (scrollY <= 0 && !document.querySelector('.perde') && document.querySelector('#yenile')) ? e.touches[0].clientY : null; d = 0; }, { passive: true });
+  addEventListener('touchmove', e => { if (y0 === null) return; d = e.touches[0].clientY - y0; if (d > 10) { const b = var_(); b.textContent = d > 90 ? 'Bırakın, veriler yenilensin' : 'Yenilemek için aşağı çekin'; b.style.transform = 'translateY(0)'; } }, { passive: true });
+  addEventListener('touchend', () => { if (y0 === null) return; if (bant) bant.style.transform = 'translateY(-100%)'; if (d > 90) document.querySelector('#yenile')?.click(); y0 = null; d = 0; }, { passive: true });
+})();
+// Yönetici paneli açıkken giriş/çıkış kayıtlarını kendiliğinden güncel tut
+setInterval(() => {
+  if (document.hidden || document.querySelector('.perde')) return;
+  const m = document.querySelector('main'); if (m && /Giriş \/ çıkış kayıtları/.test(m.textContent) && typeof yukle === 'function') yukle().then(ciz).catch(() => {});
+}, 30000);

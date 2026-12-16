@@ -309,13 +309,18 @@ function duyuru(){
   const sec=new Set();
   const k=kutu('WhatsApp duyurusu',`<div class="form"><label class="genis">Mesaj<textarea id="msj" rows="5" placeholder="Duyuru metni..."></textarea></label></div><div id="alici"></div>
   <p class="soluk">WhatsApp, kişisel hesaptan tek tuşla toplu gönderime izin vermez. Program her üyenin sohbetini mesaj hazır şekilde sırayla açar, siz WhatsApp'ta Gönder'e basarsınız. Tek seferde göndermek için numaraları kopyalayıp telefonda "toplu mesaj listesi" oluşturabilirsiniz.</p>
-  <div class="arac"><button class="ana" id="basla">Sıradaki üyeye gönder</button><button id="mk">Mesajı kopyala</button><button id="nk">Seçili numaraları kopyala</button><b id="ilerleme"></b></div>`);
+  <div class="arac"><button class="ana" id="basla">Sıradaki üyeye gönder</button><button id="mk">Mesajı kopyala</button><button id="nk">Seçili numaraları kopyala</button><b id="ilerleme"></b></div><div id="sira" class="soluk" style="margin-top:10px;line-height:1.9"></div>`);
   uyeSecici(k.querySelector('#alici'),sec,u=>waNo(u.tel)?u.tel:'telefon yok / hatalı');
   const gonderilen=new Set(),q=s=>k.querySelector(s);
   const metin=()=>q('#msj').value.trim()+'\n\nSüleymanhacılar Köyü Dernek Yönetimi';
   const liste=()=>siraliUye().filter(u=>sec.has(u.id)&&waNo(u.tel));
-  q('#msj').oninput=()=>gonderilen.clear();
-  q('#basla').onclick=async()=>{if(!q('#msj').value.trim()){bildir('Mesaj yazın');return}const l=liste(),u=l.find(x=>!gonderilen.has(x.id));if(!u){bildir(l.length?'Seçili üyelerin tümü açıldı':'Telefonu olan üye seçin');return}await ac('https://wa.me/'+waNo(u.tel)+'?text='+encodeURIComponent(metin()));gonderilen.add(u.id);q('#ilerleme').textContent=`${l.filter(x=>gonderilen.has(x.id)).length} / ${l.length} açıldı (son: ${u.ad})`};
+  const guncelle=()=>{const l=liste(),u=l.find(x=>!gonderilen.has(x.id)),n=l.filter(x=>gonderilen.has(x.id)).length;
+    q('#basla').textContent=!l.length?'Sıradaki üyeye gönder':u?`Sıradaki: ${u.ad} (${n+1}/${l.length})`:`Tümü açıldı (${l.length}/${l.length})`;
+    q('#sira').innerHTML=l.length?l.map(x=>`${gonderilen.has(x.id)?'✅':'⬜'} ${esc(x.ad)}`).join('<br>'):'';};
+  q('#alici').addEventListener('click',()=>setTimeout(guncelle,0));q('#alici').addEventListener('change',guncelle);
+  const don=()=>{if(!document.hidden&&document.body.contains(k))guncelle()};document.addEventListener('visibilitychange',don);
+  q('#msj').oninput=()=>{gonderilen.clear();guncelle()};
+  q('#basla').onclick=async()=>{if(!q('#msj').value.trim()){bildir('Mesaj yazın');return}const l=liste(),u=l.find(x=>!gonderilen.has(x.id));if(!u){bildir(l.length?'Seçili üyelerin tümü açıldı':'Telefonu olan üye seçin');return}await ac('https://wa.me/'+waNo(u.tel)+'?text='+encodeURIComponent(metin()));gonderilen.add(u.id);q('#ilerleme').textContent=`${l.filter(x=>gonderilen.has(x.id)).length} / ${l.length} açıldı (son: ${u.ad})`;guncelle()};
   const kopya=(t,m)=>navigator.clipboard.writeText(t).then(()=>bildir(m));
   q('#mk').onclick=()=>kopya(metin(),'Mesaj kopyalandı');
   q('#nk').onclick=()=>kopya(liste().map(u=>'+'+waNo(u.tel)).join('\n'),'Numaralar kopyalandı');
