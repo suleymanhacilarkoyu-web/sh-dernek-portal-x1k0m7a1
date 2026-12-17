@@ -35,7 +35,7 @@ SAYFA.ozet=el=>{
 const UYE=[['no','Sıra No','number'],['tc','T.C. Kimlik No'],['ad','Adı Soyadı'],['baba','Baba Adı'],['tel','Telefon No','tel'],['dogum','Doğum Tarihi','date'],['adres','Adresi'],['borc','Toplam Borcu'],['gorev','Görevi','sec',['Üye','Yönetim']],['yonetimGorevi','Yönetim Görevi','sec',['','Başkan','Başkan Yardımcısı','Yönetim Asıl Üye','Yönetim Yedek Üye']],['derbis','DERBİS Durumu','sec',['','Kayıtlı','Kayıtlı değil']],['kayit','Kayıt Tarihi','date'],['kararTarihi','Yönetim Kurulu Karar Tarihi','date'],['kararNo','Karar No'],['meslek','Mesleği'],['ogrenim','Öğrenim Durumu'],['kan','Kan Grubu','sec',['','A Rh+','A Rh-','B Rh+','B Rh-','AB Rh+','AB Rh-','0 Rh+','0 Rh-']],['mail','E-posta'],['durum','Durumu','sec',['Aktif','Pasif']]];
 const F0={ara:'',durum:'Aktif',derbis:'Tümü',borc:'Tümü',gorev:'Tümü',kan:'Tümü',ogrenim:'Tümü',meslek:'Tümü'};
 let F={...F0},secili='';
-const siraliUye=()=>V.col.uye.slice().sort((a,b)=>(+a.no||0)-(+b.no||0));
+const siraliUye=()=>V.col.uye.slice().sort((a,b)=>String(a.ad||'').localeCompare(String(b.ad||''),'tr')||(+a.no||0)-(+b.no||0));
 const aramaMetni=u=>kucuk(UYE.map(a=>a[2]==='date'?tarih(u[a[0]]):u[a[0]]).join(' '));
 const uyar=(u,q)=>kucuk(q).split(/\s+/).every(p=>aramaMetni(u).includes(p));
 function suz(){const b=bakiyeler();return siraliUye().filter(u=>(F.durum==='Tümü'||(u.durum||'Aktif')===F.durum)&&(F.borc==='Tümü'||(b[u.id]>0)===(F.borc==='Borçlu'))&&(F.derbis==='Tümü'||derbisKayitli(u.derbis)===(F.derbis==='Kayıtlı'))&&['gorev','kan','ogrenim','meslek'].every(k=>F[k]==='Tümü'||u[k]===F[k])&&uyar(u,F.ara))}
@@ -44,10 +44,10 @@ SAYFA.uyeler=el=>{
   const dgr=k=>['Tümü',...new Set(V.col.uye.map(u=>u[k]).filter(Boolean))].sort((a,b)=>a==='Tümü'?-1:b==='Tümü'?1:a.localeCompare(b,'tr'));
   const dsay=V.col.uye.filter(u=>F.durum==='Tümü'||(u.durum||'Aktif')===F.durum),dk=dsay.filter(u=>derbisKayitli(u.derbis)).length;
   const sec=(k,e,l)=>`<label class="soluk">${e} <select data-f="${k}">${l.map(x=>`<option ${F[k]===x?'selected':''}>${esc(x)}</option>`).join('')}</select></label>`;
-  el.innerHTML=`<div class="arac"><button class="ana" id="yeni">+ Yeni üye</button><button id="toplu">Excel'den toplu ekle</button><button id="borclandir">Borçlandırma</button><button id="tahsil">Tahsilat</button><span class="bos"></span>${['Aktif','Pasif','Tümü'].map(d=>`<button data-d="${d}" class="${F.durum===d?'sec':''}">${d}</button>`).join('')}</div>
+  el.innerHTML=`<div class="arac"><button class="ana" id="yeni">+ Yeni üye</button><button id="toplu">Excel'den toplu ekle / güncelle</button><button id="borclandir">Borçlandırma</button><button id="tahsil">Tahsilat</button><span class="bos"></span>${['Aktif','Pasif','Tümü'].map(d=>`<button data-d="${d}" class="${F.durum===d?'sec':''}">${d}</button>`).join('')}</div>
   <div class="arac"><input id="ara" placeholder="Ad, baba adı, telefon, kan grubu... ara" size="40" value="${esc(F.ara)}">${sec('borc','Borç',['Tümü','Borçlu','Borcu yok'])}<label class="soluk">DERBİS <select data-f="derbis"><option value="Tümü" ${F.derbis==='Tümü'?'selected':''}>Tümü</option><option value="Kayıtlı" ${F.derbis==='Kayıtlı'?'selected':''}>Kayıtlı (${dk})</option><option value="Kayıtlı değil" ${F.derbis==='Kayıtlı değil'?'selected':''}>Kayıtlı değil (${dsay.length-dk})</option></select></label>${sec('gorev','Görev',['Tümü','Üye','Yönetim'])}${sec('kan','Kan',dgr('kan'))}${sec('ogrenim','Öğrenim',dgr('ogrenim'))}${sec('meslek','Meslek',dgr('meslek'))}<button id="sifirla">Filtreyi temizle</button><button id="xls">Excel'e aktar</button><button id="pdf">Yazdır / PDF</button></div><div id="liste"></div>`;
   const listele=()=>{
-    const b=bakiyeler(),l=suz();if(WEB)l.sort((x,y)=>String(x.ad||'').localeCompare(String(y.ad||''),'tr'));
+    const b=bakiyeler(),l=suz();l.sort((x,y)=>String(x.ad||'').localeCompare(String(y.ad||''),'tr')||(+x.no||0)-(+y.no||0));
     $('#liste').innerHTML=`<p class="soluk">${l.length} üye · toplam borç ${para(toplam(l,u=>Math.max(0,b[u.id]||0)))} · DERBİS'e kayıtlı: ${l.filter(u=>derbisKayitli(u.derbis)).length} · ${WEB?'Detay ve hesap hareketleri için üyeye dokunun':'Hesap hareketleri için üyeye çift tıklayın'}.</p>`+tablo(WEB?['Sıra','Adı Soyadı','Baba Adı','<div class="sag">Borç bakiyesi</div>']:['Sıra','Adı Soyadı','Baba Adı','Telefon','DERBİS','<div class="sag">Borç bakiyesi</div>',''],l.map(u=>`<tr class="tik ${b[u.id]>0?'borclu':''} ${secili===u.id?'secili':''}" data-id="${esc(u.id)}"><td>${esc(u.no)}</td><td>${esc(u.ad)}${u.durum==='Pasif'?' <small>(pasif)</small>':''}</td><td>${esc(u.baba)}</td>${WEB?'':`<td>${esc(u.tel)}</td><td>${u.derbis?(derbisKayitli(u.derbis)?'Kayıtlı':'Kayıtlı değil'):''}</td>`}<td class="sag">${para(b[u.id])}</td>${WEB?'':'<td><button class="kucuk">Detay</button></td>'}</tr>`));
     el.querySelectorAll('tr[data-id]').forEach(tr=>{
       tr.onclick=e=>{secili=tr.dataset.id;el.querySelectorAll('tr.secili').forEach(x=>x.classList.remove('secili'));tr.classList.add('secili');if(WEB||e.target.tagName==='BUTTON')uyeDetay(secili)};
@@ -92,25 +92,30 @@ function excelTarih(v){v=String(v||'').trim();if(!v)return'';let m;
 const baslikSade=s=>kucuk(s).replace(/[^a-zçğıöşü0-9]/g,'');
 function excelAl(isle){dosyaSec('.xlsx',async f=>{const r=await api('excelOku',f,{ham:true});isle(r.satirlar.filter(s=>s.some(h=>String(h).trim())))})}
 function topluEkle(){
-  const k=kutu('Excel ile toplu üye ekleme',`<p>1) Şablonu indirin. 2) Excel'de her satıra bir üye yazın, başlıkları değiştirmeyin. 3) Dosyayı yükleyin.</p><p class="soluk">Tarihler GG.AA.YYYY. Görevi: Üye veya Yönetim. Durumu: Aktif veya Pasif. "Toplam Borcu" devreden borç olarak kaydedilir.</p><div class="arac"><button id="sablon">Excel şablonunu indir</button><button class="ana" id="yukle">Doldurulmuş dosyayı yükle</button></div>`);
+  const k=kutu('Excel ile toplu üye ekleme / güncelleme',`<p>1) Şablonu indirin. 2) Excel'de her satıra bir üye yazın, başlıkları değiştirmeyin. 3) Dosyayı yükleyin.</p><p class="soluk">Tarihler GG.AA.YYYY. Görevi: Üye veya Yönetim. Durumu: Aktif veya Pasif. Yeni üyelerde "Toplam Borcu" devreden borç olarak kaydedilir.</p><p><b>Mükerrer kayıt olmaz:</b> satırdaki <b>T.C. Kimlik No</b> kayıtlı bir üyeyle aynıysa, T.C. yoksa <b>Adı Soyadı</b> (ve varsa Baba Adı) aynıysa o üye <b>güncellenir</b> (yalnızca dolu hücreler yazılır, boş hücreler mevcut bilgiyi silmez). Eşleşme yoksa yeni üye eklenir. Mevcut üyelerde "Toplam Borcu" sütunu dikkate alınmaz.</p><div class="arac"><button id="sablon">Excel şablonunu indir</button><button id="mevcut">Mevcut üyeleri Excel'e aktar</button><button class="ana" id="yukle">Doldurulmuş dosyayı yükle</button></div>`);
   k.querySelector('#sablon').onclick=()=>excelIndir('uye-kayit-sablonu',[UYE.map(a=>a[1])]);
+  k.querySelector('#mevcut').onclick=()=>excelIndir('mevcut-uyeler',[UYE.map(a=>a[1])].concat(siraliUye().map(u=>UYE.map(([key,,tip])=>key==='borc'?'':tip==='date'?tarih(u[key]):(u[key]??'')))));
   k.querySelector('#yukle').onclick=()=>excelAl(async s=>{
     const bas=(s[0]||[]).map(baslikSade),yer=UYE.map(a=>bas.indexOf(baslikSade(a[1])));
     if(yer[2]<0){bildir('"Adı Soyadı" başlığı bulunamadı. Şablonu kullanın.');return}
-    const uyeler=[],borclar=[],atlanan=[],tcler=new Set(V.col.uye.map(u=>u.tc).filter(Boolean));let no=siradakiNo();
+    const uyeler=[],guncel=[],borclar=[],atlanan=[],gorulen=new Set(),sade=t=>kucuk(String(t||'').replace(/\s+/g,' ').trim()),tcMap=new Map(V.col.uye.filter(u=>u.tc).map(u=>[String(u.tc).trim(),u])),adMap=new Map();V.col.uye.forEach(u=>{const a=sade(u.ad);(adMap.get(a)||adMap.set(a,[]).get(a)).push(u)});let no=siradakiNo();
     s.slice(1).forEach((r,i)=>{
       const u={id:yeniId()};UYE.forEach(([key,,tip],j)=>{let v=String(r[yer[j]]??'').trim();if(tip==='date'){const t=excelTarih(v);if(v&&!t)atlanan.push(`Satır ${i+2}: tarih anlaşılamadı (${v}), boş bırakıldı`);v=t}u[key]=v});
-      if(!u.ad){atlanan.push(`Satır ${i+2}: ad boş, eklenmedi`);return}
-      if(u.tc&&tcler.has(u.tc)){atlanan.push(`Satır ${i+2}: ${u.ad} - T.C. no zaten kayıtlı, eklenmedi`);return}
-      tcler.add(u.tc);
+      if(!u.ad){atlanan.push(`Satır ${i+2}: ad boş, atlandı`);return}
       if(/^5\d{9}$/.test(u.tel))u.tel='0'+u.tel;
+      const anahtar=u.tc?'tc:'+u.tc:'ad:'+sade(u.ad)+'|'+sade(u.baba);
+      if(gorulen.has(anahtar)){atlanan.push(`Satır ${i+2}: ${u.ad} - dosyada aynı kişi iki kez var, atlandı`);return}gorulen.add(anahtar);
+      let var_=u.tc?tcMap.get(String(u.tc).trim()):null;
+      if(!var_){const aday=(adMap.get(sade(u.ad))||[]).filter(x=>!u.baba||!x.baba||sade(x.baba)===sade(u.baba));if(aday.length===1)var_=aday[0];else if(aday.length>1){atlanan.push(`Satır ${i+2}: ${u.ad} - aynı adlı birden fazla üye var, T.C. no veya baba adı yazın, atlandı`);return}}
+      if(var_){const yeni={};for(const[key,,tip]of UYE){if(key==='borc'||key==='no'||key==='id')continue;let v=u[key];if(v===''||v==null)continue;if(key==='gorev')v=kucuk(String(v)).startsWith('yön')?'Yönetim':'Üye';else if(key==='durum')v=kucuk(String(v))==='pasif'?'Pasif':'Aktif';else if(key==='derbis')v=derbisKayitli(v)?'Kayıtlı':'Kayıtlı değil';if(String(var_[key]??'')!==String(v))yeni[key]=v}
+        if(Object.keys(yeni).length)guncel.push({...var_,...yeni});return}
       u.gorev=kucuk(u.gorev).startsWith('yön')?'Yönetim':'Üye';u.durum=kucuk(u.durum)==='pasif'?'Pasif':'Aktif';if(u.derbis)u.derbis=derbisKayitli(u.derbis)?'Kayıtlı':'Kayıtlı değil';u.no=+u.no||no;no=Math.max(no,u.no)+1;
       if(u.borc){const t=tutarOku(u.borc);if(t>0)borclar.push({tip:'borc',uyeId:u.id,tarih:bugun(),yil:new Date().getFullYear(),tur:'Diğer',tutar:t,aciklama:'Devreden borç'});else if(t!==0)atlanan.push(`Satır ${i+2}: borç tutarı anlaşılamadı (${u.borc})`)}
       delete u.borc;uyeler.push(u);
     });
-    if(!confirm(`${uyeler.length} üye eklenecek, ${borclar.length} devreden borç kaydedilecek.\n${atlanan.slice(0,10).join('\n')}${atlanan.length>10?'\n... ve '+(atlanan.length-10)+' uyarı daha':''}\nDevam edilsin mi?`))return;
-    if(uyeler.length)await kaydet('uye',uyeler);if(borclar.length)await kaydet('islem',borclar);
-    k.kapat();bildir(uyeler.length+' üye eklendi');
+    if(!confirm(`${uyeler.length} yeni üye eklenecek, ${guncel.length} mevcut üye güncellenecek, ${borclar.length} devreden borç kaydedilecek.\n${atlanan.slice(0,10).join('\n')}${atlanan.length>10?'\n... ve '+(atlanan.length-10)+' uyarı daha':''}\nDevam edilsin mi?`))return;
+    if(uyeler.length)await kaydet('uye',uyeler);if(guncel.length)await kaydet('uye',guncel);if(borclar.length)await kaydet('islem',borclar);
+    k.kapat();bildir(uyeler.length+' üye eklendi, '+guncel.length+' üye güncellendi');
   });
 }
 
@@ -203,21 +208,23 @@ SAYFA.kasa=el=>{
   el.innerHTML=`<div class="kartlar">${[['Toplam bakiye',kasaBakiye()],['Nakit kasa',kasaBakiye('Nakit')],['Banka',kasaBakiye('Banka')]].map(([a,t])=>`<div class="kart"><div class="soluk">${a}</div><div class="sayi">${para(t)}</div></div>`).join('')}</div>
   <div class="arac">${[['','Tüm kasa'],['Banka','Banka'],['Nakit','Nakit kasa']].map(([v,a])=>`<button data-k="${v}" class="${KF.kasa===v?'sec':''}">${a}</button>`).join('')}<span class="bos"></span>${[['','Tüm hareketler'],['gelir','Gelirler (giriş)'],['gider','Giderler (çıkış)']].map(([v,a])=>`<button data-y="${v}" class="${KF.yon===v?'sec':''}">${a}</button>`).join('')}</div>
   <div class="arac"><button class="ana" id="gelir">+ Gelir (giriş) ekle</button><button id="gelirX">Gelirleri Excel ile al / ver</button><span class="bos"></span><button class="ana" id="gider">+ Gider (çıkış) ekle</button><button id="giderX">Giderleri Excel ile al / ver</button></div>
-  <div class="arac">Tarih <input type="date" id="bas" value="${KF.bas}"> – <input type="date" id="son" value="${KF.son}"> Tür <select id="tur">${turler.map(t=>`<option ${t===KF.tur?'selected':''}>${esc(t)}</option>`).join('')}</select><button id="tumZaman">Tüm zamanlar</button><span class="bos"></span><button id="ex">Listeyi Excel'e aktar</button><button id="pd">Ekstre PDF / Yazdır</button></div>
+  <div class="arac">Tarih <input type="date" id="bas" value="${KF.bas}"> – <input type="date" id="son" value="${KF.son}"> Tür <select id="tur">${turler.map(t=>`<option ${t===KF.tur?'selected':''}>${esc(t)}</option>`).join('')}</select><button id="tumZaman">Tüm zamanlar</button><button data-hz="ay">Bu ay</button><button data-hz="gecenay">Geçen ay</button><button data-hz="30">Son 30 gün</button><button data-hz="yil">Bu yıl</button><span class="bos"></span><button id="ex">Listeyi Excel'e aktar</button><button id="pd">Ekstre PDF / Yazdır</button></div>
   <div class="iki"><div class="kart"><div class="soluk">Seçili tür: <b>${esc(KF.tur==='Tümü'?'Tüm türler':KF.tur)}</b> · ${KF.kasa||'tüm kasa'} · ${tarih(KF.bas)||'başlangıç'} – ${tarih(KF.son)||'bugün'}</div><div class="sayi" style="color:var(--y)">Gelir: ${para(sGelir)}</div><div class="sayi" style="color:var(--k)">Gider: ${para(sGider)}</div><div class="soluk">Fark: ${para(sGelir-sGider)}</div></div>
   <div class="kart"><h3>Türlere göre toplam (türe tıklayın)</h3>${tablo(['Tür','<div class="sag">Gelir</div>','<div class="sag">Gider</div>'],turOzet.map(t=>`<tr class="tik" data-tur="${esc(t)}"><td>${esc(t)}</td><td class="sag">${para(toplam(g.filter(x=>x.tur===t),x=>x.giris))}</td><td class="sag">${para(toplam(g.filter(x=>x.tur===t),x=>x.cikis))}</td></tr>`))}</div></div>
   <h3>${KF.yon==='gelir'?'Gelirler':KF.yon==='gider'?'Giderler':'Tüm hareketler'} — ${KF.kasa||'tüm kasa'}</h3>
   <p>${filtreli?'':`Devreden: <b>${para(devir)}</b> · `}Giren: <b>${para(toplam(gorunen,x=>x.giris))}</b> · Çıkan: <b>${para(toplam(gorunen,x=>x.cikis))}</b>${filtreli?'':` · Dönem sonu bakiye: <b>${para(bak)}</b>`}</p>
-  ${tablo(bas.concat(filtreli?[]:['Bakiye'],''),satir.map(({x,bak})=>`<tr class="${x.iptal?'iptal':''}"><td>${tarih(x.tarih)}</td><td>${esc(x.kasa)}</td><td>${esc(x.tur)}</td><td>${esc(x.kim)}</td><td>${esc(x.aciklama)}</td><td class="sag">${x.giris?para(x.giris):''}</td><td class="sag">${x.cikis?para(x.cikis):''}</td>${filtreli?'':`<td class="sag">${para(bak)}</td>`}<td class="yazma">${islemDugme(x)}</td></tr>`))}`;
+  ${tablo(bas.concat(filtreli?[]:['Bakiye'],''),satir.slice().reverse().map(({x,bak})=>`<tr class="${x.iptal?'iptal':''}"><td>${tarih(x.tarih)}</td><td>${esc(x.kasa)}</td><td>${esc(x.tur)}</td><td>${esc(x.kim)}</td><td>${esc(x.aciklama)}</td><td class="sag">${x.giris?para(x.giris):''}</td><td class="sag">${x.cikis?para(x.cikis):''}</td>${filtreli?'':`<td class="sag">${para(bak)}</td>`}<td class="yazma">${islemDugme(x)}</td></tr>`))}`;
   el.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{KF.kasa=b.dataset.k;ciz()});
   el.querySelectorAll('[data-y]').forEach(b=>b.onclick=()=>{KF.yon=b.dataset.y;KF.tur='Tümü';ciz()});
   el.querySelectorAll('[data-tur]').forEach(r=>r.onclick=()=>{KF.tur=r.dataset.tur;ciz()});
   for(const k of['bas','son','tur'])$('#'+k).onchange=e=>{KF[k]=e.target.value;ciz()};
   $('#tumZaman').onclick=()=>{KF.bas=KF.son='';ciz()};
+  el.querySelectorAll('[data-hz]').forEach(b=>b.onclick=()=>{const t=new Date(),f=d=>new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,10),y=t.getFullYear(),a=t.getMonth(),h=b.dataset.hz;
+    if(h==='ay'){KF.bas=f(new Date(y,a,1));KF.son=f(new Date(y,a+1,0))}else if(h==='gecenay'){KF.bas=f(new Date(y,a-1,1));KF.son=f(new Date(y,a,0))}else if(h==='30'){KF.bas=f(new Date(t.getTime()-29*864e5));KF.son=f(t)}else{KF.bas=f(new Date(y,0,1));KF.son=f(new Date(y,11,31))}ciz()});
   const yeni=tip=>{const gelir=tip==='gelir';formKutu(gelir?'Yeni gelir (giriş) kaydı':'Yeni gider (çıkış) kaydı',[['tarih','Tarih','date',null,bugun()],['tur','Tür','sec',gelir?GELIR_TUR:GIDER_TUR],['kasa','Kasa','sec',KASALAR],['tutar','Tutar (₺)'],['kim',gelir?'Bağışçı / kaynak':'Ödenen kişi / yer'],['aciklama','Açıklama (etkinlik, burs vb.)','uzun']],{},async v=>{const t=tutarOku(v.tutar);if(!(t>0)||!v.tarih){bildir('Tarih ve geçerli tutar girin');return false}await kaydet('kasa',{...v,tip,tutar:t})},gelir?'<p class="soluk">Üyeye bağlı aidat için Üyeler > Tahsilat kullanın. Burada girilen gelir üyenin borcunu düşürmez.</p>':'')};
   $('#gelir').onclick=()=>yeni('gelir');$('#gider').onclick=()=>yeni('gider');
   $('#gelirX').onclick=()=>kasaAktar('gelir');$('#giderX').onclick=()=>kasaAktar('gider');$('#pd').onclick=yazdir;
-  $('#ex').onclick=()=>excelIndir((KF.kasa||'tum-kasa')+'-'+(KF.yon||'hareketler'),[bas.concat(filtreli?[]:['Bakiye'])].concat(satir.filter(s=>!s.x.iptal).map(({x,bak})=>[tarih(x.tarih),x.kasa,x.tur,x.kim,x.aciklama||'',x.giris,x.cikis].concat(filtreli?[]:[bak]))));
+  $('#ex').onclick=()=>excelIndir((KF.kasa||'tum-kasa')+'-'+(KF.yon||'hareketler'),[bas.concat(filtreli?[]:['Bakiye'])].concat(satir.filter(s=>!s.x.iptal).reverse().map(({x,bak})=>[tarih(x.tarih),x.kasa,x.tur,x.kim,x.aciklama||'',x.giris,x.cikis].concat(filtreli?[]:[bak]))));
   islemBagla(el,id=>{const x=kasaHareketleri().find(y=>y.id===id);return [x.col,x]},ciz);
 };
 function kasaAktar(tip){

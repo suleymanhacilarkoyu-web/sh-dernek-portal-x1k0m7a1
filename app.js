@@ -106,7 +106,7 @@ function ciz(){
   $('#ust').innerHTML=`<img src="${esc(logo)}" alt="Dernek logosu"><h1>Ilgaz Süleymanhacılar Köyü Yardımlaşma Dayanışma ve Kalkındırma Derneği</h1>${WEB?'<span class="hsag">':''}<small>${esc(ben.ad)}${ben.admin?' (yönetici)':WEB?' (misafir)':''}</small><button id="yenile">Yenile</button><button id="cik">Çıkış</button>${WEB?'</span>':''}`;
   $('#cik').onclick=async()=>{await api('cikis');ben=null;token='';kapatHepsi();girisEkrani()};
   $('#yenile').onclick=async()=>{await yukle();ciz();bildir('Veriler yenilendi')};
-  if(WEB){const im=$('#ust img');if(im){im.style.cursor='pointer';im.title='Ana ekran';im.onclick=()=>{kapatHepsi();sayfa='ozet';ciz()}}}
+  {const im=$('#ust img');if(im){im.style.cursor='pointer';im.title='Ana ekran';im.onclick=()=>{kapatHepsi();sayfa='ozet';ciz()}}}
   $('#menu').innerHTML=MENU.filter(m=>ben.admin||(m[0]!=='yonetim'&&!(WEB&&m[0]==='ayarlar'))).map(([k,a])=>`<button data-s="${k}" class="${k===sayfa?'sec':''}">${a}</button>`).join('');
   $('#menu').onclick=e=>{const s=e.target.dataset.s;if(s){sayfa=s;ciz()}};
   SAYFA[sayfa]($('#ana'));

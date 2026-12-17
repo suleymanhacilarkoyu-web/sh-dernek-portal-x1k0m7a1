@@ -152,22 +152,32 @@ window.DERNEK_WEB = true;
     return (S.alt[ad] = r.id);
   }
   // ---------- giriş kayıt kutusu: misafirler (yalnızca görüntüleyen) veri dosyasına yazamaz; küçük kayıt dosyalarını bu klasöre bırakır ----------
-  const LOGAD = 'DernekGirisKayitlari';
+  const LOGAD = 'GirisKayitlari', LOGESKI = 'DernekGirisKayitlari';
+  // Yeni kutu veri klasörünün İÇİNDE (.exe de okuyabilsin); eski sürümde Drive köküne açılan kutu yedek olarak okunur
   async function logKlasor(olustur) {
     if (S.logK) return S.logK;
-    const f = await ara(`name='${LOGAD}' and mimeType='application/vnd.google-apps.folder' and trashed=false`);
+    const f = await ara(`name='${LOGAD}' and mimeType='application/vnd.google-apps.folder' and '${S.klasor}' in parents and trashed=false`);
     if (f.length) return (S.logK = f[0].id);
-    if (!olustur) return '';
-    const r = await drive('/drive/v3/files?fields=id', { method: 'POST', headers: JSONH, body: JSON.stringify({ name: LOGAD, mimeType: 'application/vnd.google-apps.folder' }) });
+    if (!olustur) { // misafir: eski kutu varsa onu kullan
+      const e = await ara(`name='${LOGESKI}' and mimeType='application/vnd.google-apps.folder' and trashed=false`);
+      return e.length ? (S.logE = e[0].id) : '';
+    }
+    const r = await drive('/drive/v3/files?fields=id', { method: 'POST', headers: JSONH, body: JSON.stringify({ name: LOGAD, mimeType: 'application/vnd.google-apps.folder', parents: [S.klasor] }) });
     return (S.logK = r.id);
+  }
+  async function eskiKutu() {
+    if (S.logE !== undefined && S.logE !== null && S.eskiBakildi) return S.logE;
+    S.eskiBakildi = true;
+    try { const e = await ara(`name='${LOGESKI}' and mimeType='application/vnd.google-apps.folder' and trashed=false`); S.logE = e.length ? e[0].id : ''; } catch { S.logE = ''; }
+    return S.logE;
   }
   const zamanSn = z => (Date.now() - new Date(String(z).replace(' ', 'T')).getTime()) / 1000;
   async function girisBirlestir(d) {
-    const k = await logKlasor(false); let degisti = false; const acik = [];
+    const k0 = await logKlasor(false), k1 = await eskiKutu(), kutular = [k0, k1].filter((x, i, a) => x && a.indexOf(x) === i); let degisti = false; const acik = [];
     const kl = await kilitBul(), canliId = kl && kl.l && canli(kl.l) ? kl.l.LogID : '';
     // kapatılmadan bırakılmış eski açık kayıtları kapat (canlı oturum hariç)
     for (const l of d.log) if (l.cikis === '' && l.id !== canliId && !(O && l.id === O.logId) && zamanSn(l.giris) > 150) { l.cikis = l.giris; l.not = 'Kapatılmadan çıkıldı'; degisti = true; }
-    if (k) {
+    for (const k of kutular) {
       for (const f of await ara(`'${k}' in parents and trashed=false`)) {
         let e; try { e = JSON.parse(await metin('/drive/v3/files/' + f.id + '?alt=media')); } catch { continue; }
         if (f.name.startsWith('m-')) { if (e.logId) kapatLog(d, e.logId, e.not || 'Sayfa kapatıldı', e.zaman || simdi()); }
@@ -535,7 +545,7 @@ window.DERNEK_WEB = true;
       if (O.glog) try { O.glog.e.cikis = simdi(); O.glog.e.not = 'Sayfa kapatıldı'; _fetch(C.DRIVE_BASE + '/upload/drive/v3/files/' + O.glog.dosya + '?uploadType=media', { method: 'PATCH', keepalive: true, headers: { Authorization: 'Bearer ' + S.token, ...JSONH }, body: JSON.stringify(O.glog.e) }); } catch {}
       return;
     }
-    if (S.logK && O.logId) try { const p = cokluParca({ name: 'm-' + O.logId + '.json', parents: [S.logK] }, JSON.stringify({ logId: O.logId, zaman: simdi(), not: 'Sayfa kapatıldı' }), 'application/json'); _fetch(C.DRIVE_BASE + '/upload/drive/v3/files?uploadType=multipart', { method: 'POST', keepalive: true, headers: { Authorization: 'Bearer ' + S.token, ...p.headers }, body: p.body }); } catch {}
+    if ((S.logK || S.logE) && O.logId) try { const p = cokluParca({ name: 'm-' + O.logId + '.json', parents: [S.logK || S.logE] }, JSON.stringify({ logId: O.logId, zaman: simdi(), not: 'Sayfa kapatıldı' }), 'application/json'); _fetch(C.DRIVE_BASE + '/upload/drive/v3/files?uploadType=multipart', { method: 'POST', keepalive: true, headers: { Authorization: 'Bearer ' + S.token, ...p.headers }, body: p.body }); } catch {}
     if (!S.kilitId) return;
     try { _fetch(C.DRIVE_BASE + '/drive/v3/files/' + S.kilitId, { method: 'DELETE', keepalive: true, headers: { Authorization: 'Bearer ' + S.token } }); } catch {}
   });
