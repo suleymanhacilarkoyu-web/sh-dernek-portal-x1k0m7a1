@@ -14,7 +14,7 @@ window.DERNEK_WEB = true;
   const HAFIZA = 'dernekGoogleHesap';
   const hGet = () => { try { return localStorage.getItem(HAFIZA) || ''; } catch { return ''; } };
   const hSet = v => { try { v ? localStorage.setItem(HAFIZA, v) : localStorage.removeItem(HAFIZA); } catch {} };
-  const S = { logK: '', glogSon: 0, acik: [], yenile: false, token: '', bitis: 0, email: hGet(), klasor: '', alt: {}, yedekGun: '', kilitId: '' };
+  const S = { veriId: '', veriZ: 0, logK: '', glogSon: 0, acik: [], yenile: false, token: '', bitis: 0, email: hGet(), klasor: '', alt: {}, yedekGun: '', kilitId: '' };
   let O = null, kickMsg = '', kuyruk = Promise.resolve();
 
   const hata = (kod, mesaj) => Object.assign(new Error(mesaj), { kod });
@@ -100,6 +100,11 @@ window.DERNEK_WEB = true;
   async function klasorBul() {
     S.klasor = '';
     if (C.KLASOR_ID && !/^[\w-]+$/.test(C.KLASOR_ID)) throw hata(500, 'config.js içindeki KLASOR_ID geçersiz.');
+    const hk = (() => { try { return JSON.parse(localStorage.getItem('dernekKlasor') || '{}'); } catch { return {}; } })();
+    if (!C.KLASOR_ID && hk.e === S.email && hk.a === C.KLASOR_ADI && /^[\w-]+$/.test(hk.id || '')) {
+      const f = await ara(`name='veri.json' and trashed=false and '${hk.id}' in parents`);
+      if (f.length) { S.klasor = hk.id; S.veriId = f[0].id; S.veriZ = Date.now(); return; }
+    }
     if (C.KLASOR_ID) {
       const f = await ara(`name='veri.json' and trashed=false and '${C.KLASOR_ID}' in parents`);
       if (f.length) { S.klasor = C.KLASOR_ID; return; }
@@ -125,13 +130,14 @@ window.DERNEK_WEB = true;
     try { S.email = (await drive('/drive/v3/about?fields=user')).user?.emailAddress || S.email; } catch {}
     await klasorBul();
     hSet(S.email); S.yenile = false;
+    try { localStorage.setItem('dernekKlasor', JSON.stringify({ e: S.email, a: C.KLASOR_ADI, id: S.klasor })); } catch {}
   }
   // Hatırlanan hesapla, giriş formunda "Giriş yap" tuşuna basılınca sessizce bağlan
   async function hazirla() {
     if (S.token && Date.now() <= S.bitis && S.klasor) return;
     try {
       if (!S.token || Date.now() > S.bitis) await jeton('');
-      if (!S.klasor) { S.alt = {}; await klasorBul(); }
+      if (!S.klasor) { S.alt = {}; await klasorBul(); try { localStorage.setItem('dernekKlasor', JSON.stringify({ e: S.email, a: C.KLASOR_ADI, id: S.klasor })); } catch {} }
     } catch (e) {
       S.token = ''; S.klasor = ''; S.yenile = true;
       throw hata(401, e.kod === 404 ? e.message : 'Google bağlantısı yenilenmeli. Açılan ekranda "Google ile bağlan" düğmesine basın.');
@@ -177,19 +183,21 @@ window.DERNEK_WEB = true;
     return { degisti, acik };
   }
   async function veriBul() {
+    if (S.veriId && Date.now() - S.veriZ < 60000) return { id: S.veriId };
     const f = await ara(`name='veri.json' and '${S.klasor}' in parents and trashed=false`);
     if (!f.length) throw hata(404, 'veri.json bulunamadı. Drive eşitlemesi sürüyor olabilir.');
+    S.veriId = f[0].id; S.veriZ = Date.now();
     return f[0];
   }
-  async function oku() {
+  async function oku(tekrar) {
     const f = await veriBul();
     let d;
-    try { d = JSON.parse(await metin('/drive/v3/files/' + f.id + '?alt=media')); } catch (e) { if (e.kod) throw e; throw hata(500, 'Veri dosyası okunamadı veya bozuk. Yedekten geri yükleyin.'); }
+    try { d = JSON.parse(await metin('/drive/v3/files/' + f.id + '?alt=media')); } catch (e) { if (e.kod === 404 && !tekrar) { S.veriId = ''; return oku(true); } if (e.kod) throw e; throw hata(500, 'Veri dosyası okunamadı veya bozuk. Yedekten geri yükleyin.'); }
     if (!d || !Array.isArray(d.users) || !d.users.length) throw hata(500, 'Veri dosyası okunamadı veya bozuk. Yedekten geri yükleyin.');
     d.col = d.col || {}; d.ayar = d.ayar || {}; d.log = d.log || [];
     return d;
   }
-  async function yaz(d) { await guncelle((await veriBul()).id, JSON.stringify(d, null, 1)); }
+  async function yaz(d, tekrar) { try { await guncelle((await veriBul()).id, JSON.stringify(d, null, 1)); } catch (e) { if (e.kod === 404 && !tekrar) { S.veriId = ''; return yaz(d, true); } throw e; } }
 
   async function gunlukYedek() {
     const g = simdi().slice(0, 10);
@@ -206,7 +214,11 @@ window.DERNEK_WEB = true;
   // ---------- oturum kilidi (exe ile aynı dosya ve biçim) ----------
   const canli = l => !!l && Date.now() / 1000 - l.Beat < BAYAT;
   async function kilitBul() {
+    if (S.kilitId && Date.now() - (S.kilitZ || 0) < 60000) {
+      try { return { id: S.kilitId, l: JSON.parse(await metin('/drive/v3/files/' + S.kilitId + '?alt=media')) }; } catch (e) { S.kilitId = ''; }
+    }
     const f = await ara(`name='oturum.lock' and '${S.klasor}' in parents and trashed=false`);
+    S.kilitZ = Date.now();
     if (!f.length) return null;
     let l = null; try { l = JSON.parse(await metin('/drive/v3/files/' + f[0].id + '?alt=media')); } catch {}
     S.kilitId = f[0].id;
@@ -371,7 +383,7 @@ window.DERNEK_WEB = true;
         return { token: yeniId(), ad: u.ad, admin: false, id: u.id };
       }
       return sirala(async () => {
-        const d = await oku(), k = await kilitBul();
+        const d = d0, k = await kilitBul();
         if (k && k.l && k.l.Session) {
           const c = canli(k.l);
           if (c && !confirm(`${k.l.User} (${k.l.Cihaz}) şu anda sistemde. Onu sistemden çıkarıp girmek istiyor musunuz?`)) throw hata(409, 'Giriş iptal edildi.');
@@ -379,7 +391,8 @@ window.DERNEK_WEB = true;
         }
         O = { ad: u.ad, admin: true, id: u.id, session: yeniId(), logId: yeniId() };
         d.log.push({ id: O.logId, kullanici: u.ad, giris: simdi(), cikis: '', ip: 'web', cihaz: cihaz(), not: '' });
-        try { await gunlukYedek(); await yaz(d); await kilitYaz(k); } catch (e) { O = null; throw e; }
+        try { await Promise.all([yaz(d), kilitYaz(k)]); S.glogSon = Date.now(); } catch (e) { O = null; throw e; }
+        setTimeout(() => sirala(gunlukYedek).catch(() => {}), 1500); // günlük yedek girişi bekletmesin
         logKlasor(true).catch(() => {});
         return { token: yeniId(), ad: u.ad, admin: true, id: u.id };
       });
