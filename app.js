@@ -103,6 +103,7 @@ function ciz(){
   document.body.classList.toggle('misafir',WEB&&!ben.admin);
   const logo=V.ayar.logo||'logo.png';
   $('#filigran').style.backgroundImage=`url("${logo}")`;
+  {let b=$('#baski');if(!b){b=document.createElement('div');b.id='baski';document.body.prepend(b)}b.innerHTML=`<img src="${esc(logo)}" alt=""><h1>ILGAZ SÜLEYMANHACILAR KÖYÜ YARDIMLAŞMA DAYANIŞMA VE KALKINDIRMA DERNEĞİ</h1>`}
   $('#ust').innerHTML=`<img src="${esc(logo)}" alt="Dernek logosu"><h1>Ilgaz Süleymanhacılar Köyü Yardımlaşma Dayanışma ve Kalkındırma Derneği</h1>${WEB?'<span class="hsag">':''}<small>${esc(ben.ad)}${ben.admin?' (yönetici)':WEB?' (misafir)':''}</small><button id="yenile">Yenile</button><button id="cik">Çıkış</button>${WEB?'</span>':''}`;
   $('#cik').onclick=async()=>{await api('cikis');ben=null;token='';kapatHepsi();girisEkrani()};
   $('#yenile').onclick=async()=>{await yukle();ciz();bildir('Veriler yenilendi')};
